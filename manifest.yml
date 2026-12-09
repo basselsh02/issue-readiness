@@ -7,15 +7,34 @@ modules:
       render: native
       title: Issue readiness
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:issueAction:
+    - key: readiness-fix-action
+      resource: fix-action
+      resolver:
+        function: resolver
+      render: native
+      title: Fix issue readiness
+  jira:projectPage:
+    - key: readiness-ranking
+      resource: ranking
+      resolver:
+        function: resolver
+      render: native
+      title: Issue readiness ranking
   function:
     - key: resolver
       handler: index.handler
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: fix-action
+    path: src/frontend/fixAction.jsx
+  - key: ranking
+    path: src/frontend/ranking.jsx
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
 app:
   runtime:
     name: nodejs24.x
