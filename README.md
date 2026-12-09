@@ -1,35 +1,46 @@
 # Issue Readiness for Jira
 
-A Forge app that scores how ready a Jira issue is to be worked on, right inside the issue view, and tells the author exactly what to fix.
+A Forge app that scores how ready a Jira issue is to be worked on, right inside the issue view, tells the author exactly what to fix, and ranks a project's least ready issues.
 
-Teams lose time on tickets that cannot be started: no acceptance criteria, no repro steps, no owner, no estimate, a dependency mentioned in the text but never linked. Issue Readiness checks the issue against the checks that matter for its type and shows a score out of 100 with a fix list. Nothing to configure, no data leaves Jira, and it works on the issue an engineer is already reading.
+Teams lose time on tickets that cannot be started: no acceptance criteria, no repro steps, no owner, no estimate, a dependency mentioned in the text but never linked. Issue Readiness checks the issue against the checks that matter for its type and shows a score out of 100 with a fix list. Nothing to configure, no data leaves Jira.
 
 ## What it does
 
-The panel sits on the issue view and runs a set of checks against the issue's own fields:
+**The issue panel** runs checks against the issue's own fields:
 
 - Has a real description, not a one-liner.
 - Bugs: reproduction steps, expected vs actual behaviour, environment or version.
-- Stories and tasks: acceptance criteria (Given/When/Then or a checklist), and a scope that is clear.
+- Stories and tasks: acceptance criteria (Given/When/Then or a checklist), and a clear scope.
 - Dependencies: if the text says "blocked by" or "depends on" but no issue is linked, it flags the missing link.
 - Owner or estimate set before the work enters a sprint.
 
-Each failing check comes with a one-line hint, and the panel lists a copy-ready checklist of what is missing. The score is the share of checks the issue passes, so a ticket that is missing two of six checks reads 67/100.
+Each failing check comes with a one-line hint. The score is the share of checks the issue passes.
+
+**The issue action** ("Fix issue readiness", in the issue's ••• menu) offers two things:
+
+- Post the checklist as a comment on the issue.
+- Add the missing sections to the description: the existing text is kept and empty headings are added for what is missing.
+
+**The project page** ("Issue readiness ranking") scores up to 50 issues in the project and lists the ten least ready, worst first, with the top missing item next to each.
+
+## What it deliberately does not do
+
+- It does not write tickets. The description action adds structure, not answers: headings go in empty, and the score does not move until a person fills them in. The checker ignores headings, empty steps, empty checkboxes and label-only lines, and reads the content inside each section, so the template earns nothing.
+- It does not judge quality. The checks are pattern and section based, not a language model: a forty-word description that says nothing still passes the description check.
+- It stores nothing and sends nothing outside Atlassian.
 
 ## Install
 
-1. Open the installation link provided in the Devpost submission (Atlassian site admin required).
-2. Open any issue in Jira. The readiness panel appears on the right-hand side of the issue view.
-3. Nothing else to set up. The app requests read-only access to Jira work data.
+1. Open the installation link (Atlassian site admin required).
+2. Open any issue in Jira. The readiness panel appears on the issue view; the action appears in the ••• menu; the ranking appears in the project navigation.
+3. Nothing else to set up.
 
 ## How it is built
 
-- Forge app, `jira:issuePanel` module, native UI Kit.
-- `src/readiness.js`: the whole checking engine, pure functions with no Forge dependency, so it is tested offline with `node test/run.js`.
-- `src/index.js`: a single resolver that fetches the issue through `@forge/api` as the viewing user and runs the engine.
-- `src/frontend/index.jsx`: the panel, using `@forge/react` components and the `@forge/bridge` invoke API.
-
-The app reads the issue the user is already allowed to see, as that user. It stores nothing.
+- Forge app: `jira:issuePanel`, `jira:issueAction`, `jira:projectPage`, all native UI Kit.
+- `src/readiness.js`: the whole checking engine, pure functions with no Forge dependency, so it is tested offline with `node test/run.js`. It also flattens Jira's Atlassian Document Format to text and converts text back to ADF for writes.
+- `src/index.js`: resolvers that read and write through `@forge/api` as the viewing user (`read:jira-work`, `write:jira-work`).
+- `src/frontend/`: the panel, the action dialog and the project ranking.
 
 ## Tests
 
@@ -37,9 +48,4 @@ The app reads the issue the user is already allowed to see, as that user. It sto
 node test/run.js
 ```
 
-Three fixtures cover an empty ticket, a partially written one, and a complete one; they assert the score and the exact set of failing checks.
-
-## Limits, honestly
-
-- The checks are pattern and field based, not a language model. They catch missing structure, not bad content: a description of forty words that says nothing still passes the description check.
-- The hints are generic. The next step is rewriting the weak parts of the ticket, not just naming them.
+Fixtures cover an empty ticket, a partially written one and a complete one, asserting the score and the exact set of failing checks. The engine is also exercised against an ADF description, a stubbed template (which must not raise the score) and a well-written bug.
