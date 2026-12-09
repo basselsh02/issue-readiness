@@ -141,16 +141,18 @@ function draftDescriptionTemplate(issue) {
   const f = issue.fields || {};
   const type = (f.issuetype && f.issuetype.name || "").toLowerCase();
   const existing = plain(f.description).trim();
+  // A section that is already there is left alone, so running the action twice
+  // does not duplicate headings.
+  const has = (title) => existing.toLowerCase().includes("## " + title.toLowerCase());
   const out = [];
-  if (existing) { out.push("## Context"); out.push(existing); }
-  if (type === "bug") {
-    out.push("", "## Steps to reproduce", "1. ", "2. ");
-    out.push("", "## Expected behaviour", "");
-    out.push("", "## Actual behaviour", "");
-    out.push("", "## Environment", "Version / browser / OS: ");
-  } else {
-    out.push("", "## Acceptance criteria", "- [ ] ");
-    out.push("", "## Out of scope", "");
+  if (existing && !has("Context")) out.push("## Context");
+  if (existing) out.push(existing);
+  const blocks = type === "bug"
+    ? [["Steps to reproduce", ["1. ", "2. "]], ["Expected behaviour", [""]], ["Actual behaviour", [""]], ["Environment", ["Version / browser / OS: "]]]
+    : [["Acceptance criteria", ["- [ ] "]], ["Out of scope", [""]]];
+  for (const [title, lines] of blocks) {
+    if (has(title)) continue;
+    out.push("", "## " + title, ...lines);
   }
   return out.join("\n").trim() + "\n";
 }
